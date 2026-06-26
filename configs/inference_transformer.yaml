@@ -1,0 +1,21 @@
+model:
+  type: transformer
+  artifact_dir: artifacts/transformer_10epoch
+  model_path: artifacts/baseline/model.joblib
+  checkpoint_dir: artifacts/transformer_10epoch/checkpoint
+  labels_path: data/processed/labels.json
+  device: auto
+  max_length: 96
+
+prediction:
+  top_k: 3
+  confidence_threshold: 0.60
+
+monitoring:
+  log_path: artifacts/monitoring/transformer_requests.jsonl
+  train_distribution_path: data/processed/dataset_report.json
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  reload: false

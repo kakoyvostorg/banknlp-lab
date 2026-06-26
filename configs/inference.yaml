@@ -1,0 +1,20 @@
+model:
+  type: sklearn
+  artifact_dir: artifacts/baseline
+  model_path: artifacts/baseline/model.joblib
+  checkpoint_dir: artifacts/transformer/checkpoint
+  labels_path: data/processed/labels.json
+  device: auto
+
+prediction:
+  top_k: 3
+  confidence_threshold: 0.60
+
+monitoring:
+  log_path: artifacts/monitoring/requests.jsonl
+  train_distribution_path: data/processed/dataset_report.json
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  reload: false

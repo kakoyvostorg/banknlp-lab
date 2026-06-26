@@ -1,0 +1,33 @@
+seed: 42
+
+data:
+  train_path: data/processed/train.parquet
+  test_path: data/processed/test.parquet
+  labels_path: data/processed/labels.json
+  validation_size: 0.10
+  limit_train_samples: null
+  limit_eval_samples: null
+
+model:
+  pretrained_model_name: distilbert-base-uncased
+  max_length: 96
+
+training:
+  device: auto
+  epochs: 5
+  train_batch_size: 8
+  eval_batch_size: 16
+  gradient_accumulation_steps: 2
+  learning_rate: 0.00003
+  weight_decay: 0.01
+  warmup_ratio: 0.10
+  max_grad_norm: 1.0
+  early_stopping_patience: 2
+  num_workers: 0
+
+evaluation:
+  top_k: 3
+  confidence_threshold: 0.60
+
+output:
+  artifact_dir: artifacts/transformer_5epoch
