@@ -5,8 +5,6 @@ import hashlib
 import os
 import shutil
 import signal
-import subprocess
-import sys
 import tarfile
 import time
 from pathlib import Path
@@ -35,6 +33,7 @@ from banknlp.experiments.budget import BudgetGuard  # noqa: E402
 from banknlp.experiments.protocol import protocol_hash, validate_cloud_preflight  # noqa: E402
 from banknlp.experiments.registry import ExperimentRegistry  # noqa: E402
 from banknlp.experiments.runner import refresh_artifact_manifest, run_experiment  # noqa: E402
+from scripts.benchmark_models import benchmark_model  # noqa: E402
 from scripts.preflight_cloud_training import CONFIG_PATHS, PROTOCOL_PATH  # noqa: E402
 from scripts.run_t4_stages import (  # noqa: E402
     _archive_artifacts,
@@ -136,18 +135,10 @@ def main(resume_archive: Path) -> None:
         benchmark_path = Path(result["artifact_dir"]) / "benchmark.json"
         if benchmark_path.exists():
             continue
-        subprocess.run(
-            [
-                sys.executable,
-                "scripts/benchmark_models.py",
-                "--checkpoint",
-                str(checkpoint),
-                "--output",
-                str(benchmark_path),
-                "--device",
-                "cuda",
-            ],
-            check=True,
+        benchmark_model(
+            checkpoint=checkpoint,
+            output=benchmark_path,
+            device="cuda",
         )
         refresh_artifact_manifest(result["artifact_dir"])
 

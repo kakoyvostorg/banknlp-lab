@@ -20,6 +20,13 @@ def test_recovery_job_passes_staged_archive_to_runner() -> None:
     } in job["inputs"]
 
 
+def test_t4_cli_dependencies_are_compatible() -> None:
+    requirements = Path("jobs/t4_requirements.txt").read_text(encoding="utf-8").splitlines()
+
+    assert "typer==0.12.5" in requirements
+    assert "click==8.1.7" in requirements
+
+
 def test_repeated_training_seed_preserves_frozen_split_seed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

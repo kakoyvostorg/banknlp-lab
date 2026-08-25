@@ -30,6 +30,25 @@ def main(
     warmup: Annotated[int, typer.Option(help="Warmup iterations per batch size.")] = 30,
     max_length: Annotated[int, typer.Option(help="Maximum token length.")] = 96,
 ) -> None:
+    benchmark_model(
+        checkpoint=checkpoint,
+        output=output,
+        device=device,
+        iterations=iterations,
+        warmup=warmup,
+        max_length=max_length,
+    )
+
+
+def benchmark_model(
+    checkpoint: Path,
+    output: Path,
+    device: str = "auto",
+    iterations: int = 200,
+    warmup: int = 30,
+    max_length: int = 96,
+) -> None:
+    """Benchmark a checkpoint without depending on Typer's CLI parsing."""
     resolved = resolve_device(device)
     tokenizer = AutoTokenizer.from_pretrained(checkpoint)
     model = _load_model(checkpoint)

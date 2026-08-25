@@ -3,8 +3,6 @@ from __future__ import annotations
 import os
 import shutil
 import signal
-import subprocess
-import sys
 import tarfile
 import time
 from pathlib import Path
@@ -24,6 +22,7 @@ from banknlp.data.load import download_banking77_train_only  # noqa: E402
 from banknlp.experiments.budget import BudgetGuard, append_cost_ledger  # noqa: E402
 from banknlp.experiments.protocol import validate_cloud_preflight  # noqa: E402
 from banknlp.experiments.runner import refresh_artifact_manifest, run_experiment  # noqa: E402
+from scripts.benchmark_models import benchmark_model  # noqa: E402
 from scripts.preflight_cloud_training import CONFIG_PATHS, JOB_PATH, PROTOCOL_PATH  # noqa: E402
 
 T4_DEADLINE_SECONDS = 4 * 60 * 60 + 50 * 60
@@ -125,18 +124,10 @@ def main() -> None:
         for result in completed:
             checkpoint = Path(result.get("artifact_dir", "")) / "checkpoint"
             if checkpoint.exists():
-                subprocess.run(
-                    [
-                        sys.executable,
-                        "scripts/benchmark_models.py",
-                        "--checkpoint",
-                        str(checkpoint),
-                        "--output",
-                        str(Path(result["artifact_dir"]) / "benchmark.json"),
-                        "--device",
-                        "cuda",
-                    ],
-                    check=True,
+                benchmark_model(
+                    checkpoint=checkpoint,
+                    output=Path(result["artifact_dir"]) / "benchmark.json",
+                    device="cuda",
                 )
                 refresh_artifact_manifest(result["artifact_dir"])
 
