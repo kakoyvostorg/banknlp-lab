@@ -109,9 +109,19 @@ def validate_cloud_preflight(
         job.get("cloud-instance-types"),
         [protocol["cloud"]["instance_type"]],
     )
-    if job.get("cmd") != "python scripts/run_t4_stages.py":
-        errors.append("cloud job must execute the budget-guarded sequential stage runner")
-    if "artifacts/reliability_t4_artifacts.tar.gz" not in job.get("outputs", []):
+    allowed_commands = {
+        "python scripts/run_t4_stages.py",
+        "python scripts/run_t4_recovery.py",
+    }
+    if job.get("cmd") not in allowed_commands:
+        errors.append("cloud job must execute an approved budget-guarded stage runner")
+    outputs = job.get("outputs", [])
+    if not any(
+        isinstance(output, str)
+        and output.startswith("artifacts/reliability_t4")
+        and output.endswith(".tar.gz")
+        for output in outputs
+    ):
         errors.append("cloud job must export the reliability artifact archive")
     requirements_path = Path(job.get("env", {}).get("python", {}).get("requirements-file", ""))
     if not requirements_path.is_file():

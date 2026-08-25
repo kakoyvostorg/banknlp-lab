@@ -1,0 +1,22 @@
+name: banknlp-reliability-t4-recovery
+desc: Resume missing KD stages and GPU benchmarks from a verified prior artifact bundle.
+cmd: python scripts/run_t4_recovery.py
+env:
+  python:
+    type: manual
+    version: "3.11"
+    requirements-file: jobs/t4_requirements.txt
+    local-paths:
+      - banknlp
+      - scripts
+      - jobs
+inputs:
+  - configs/reliability
+  - artifacts/reliability_t4_artifacts.tar.gz: RESUME_ARCHIVE
+outputs:
+  - artifacts/reliability_t4_recovery_artifacts.tar.gz
+cloud-instance-types:
+  - gt4.1
+graceful-shutdown:
+  signal: SIGTERM
+  timeout: 60s

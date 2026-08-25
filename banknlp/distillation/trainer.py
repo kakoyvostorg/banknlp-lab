@@ -30,8 +30,15 @@ class CachedTeacherLogits:
             )
 
     def aligned(self, example_ids: list[str], labels: np.ndarray) -> np.ndarray:
-        logits = align_by_example_id(example_ids, self.example_ids, self.logits)
-        cached_labels = align_by_example_id(example_ids, self.example_ids, self.labels)
+        # A shuffled DataLoader asks for one minibatch while the cache contains the
+        # complete training split. Extra cache rows are expected; missing batch IDs
+        # and duplicate IDs must still fail fast.
+        logits = align_by_example_id(
+            example_ids, self.example_ids, self.logits, allow_extra=True
+        )
+        cached_labels = align_by_example_id(
+            example_ids, self.example_ids, self.labels, allow_extra=True
+        )
         labels_array = np.asarray(labels, dtype=int)
         if not np.array_equal(cached_labels, labels_array):
             raise ValueError("Teacher-logit labels do not match hard labels after ID alignment")

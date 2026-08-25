@@ -216,6 +216,7 @@ def _archive_artifacts(target: Path) -> None:
             "artifacts/experiments.csv",
             "artifacts/cost_ledger.csv",
             "artifacts/cloud_preflight.json",
+            "artifacts/cloud_recovery_preflight.json",
             "artifacts/frozen_inputs",
             "artifacts/runs",
         )

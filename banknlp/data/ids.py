@@ -52,8 +52,10 @@ def align_by_example_id(
     expected_ids: Sequence[str],
     actual_ids: Sequence[str],
     values: np.ndarray,
+    *,
+    allow_extra: bool = False,
 ) -> np.ndarray:
-    """Reorder values to expected IDs and fail on missing, extra, or duplicate IDs."""
+    """Reorder values to expected IDs, optionally selecting a subset of actual rows."""
     expected = [str(item) for item in expected_ids]
     actual = [str(item) for item in actual_ids]
     ensure_unique_example_ids(expected)
@@ -65,7 +67,7 @@ def align_by_example_id(
     actual_set = set(actual)
     missing = sorted(expected_set - actual_set)
     extra = sorted(actual_set - expected_set)
-    if missing or extra:
+    if missing or (extra and not allow_extra):
         raise ValueError(f"example_id mismatch: missing={missing[:5]}, extra={extra[:5]}")
     positions = {example_id: idx for idx, example_id in enumerate(actual)}
     return array[[positions[example_id] for example_id in expected]]

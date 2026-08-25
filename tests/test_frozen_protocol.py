@@ -20,6 +20,11 @@ def test_repository_cloud_preflight_is_frozen_and_test_sealed() -> None:
     assert result["instance_type"] == "gt4.1"
     assert len(result["protocol_sha256"]) == 64
 
+    recovery = validate_cloud_preflight(
+        PROTOCOL_PATH, CONFIG_PATHS, Path("jobs/resume_t4.yaml")
+    )
+    assert recovery["status"] == "passed"
+
 
 def test_frozen_protocol_rejects_training_time_test_access() -> None:
     protocol = load_yaml(PROTOCOL_PATH)
