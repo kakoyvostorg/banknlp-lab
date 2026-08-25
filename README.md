@@ -327,12 +327,16 @@ The repository does not contain credentials, tokens, or service-account keys.
 ### Recovering a partial T4 job
 
 If a sequential job fails after one or more completed stages, download its
-`reliability_t4_artifacts.tar.gz` and keep it at that path locally. The recovery
+artifact archive and copy or rename it to
+`artifacts/reliability_t4_resume.tar.gz`. The recovery
 job verifies the frozen protocol, model/data revisions, test-access flag, and
 every saved artifact checksum before reusing completed runs. It then executes
 only missing KD/repeated-seed stages and GPU benchmarks:
 
 ```bash
+python scripts/preflight_t4_recovery_archive.py \
+  --archive artifacts/reliability_t4_resume.tar.gz
+
 datasphere project job execute --async \
   -p <DATASPHERE_PROJECT_ID> \
   -c jobs/resume_t4.yaml

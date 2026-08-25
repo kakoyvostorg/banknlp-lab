@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import os
-import signal
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -172,6 +172,7 @@ def _materialize_seed_config(source: Path, seed: int, teacher_logits: Path | Non
     if teacher_logits is not None:
         config["distillation"]["teacher_train_logits"] = str(teacher_logits)
     target = Path("artifacts") / f"runtime_{source.stem}_seed{seed}.yaml"
+    target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8") as file:
         yaml.safe_dump(config, file, sort_keys=False)
     return target

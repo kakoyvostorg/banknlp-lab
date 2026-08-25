@@ -2,11 +2,52 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
+from banknlp.config import write_json
+from banknlp.data.preprocess import build_label_mapping
 from banknlp.evaluation.reliability import evaluate_run
 from banknlp.evaluation.report import build_report
-from banknlp.experiments.runner import run_experiment
+from banknlp.experiments.runner import _prepare_data, run_experiment
+
+
+def test_training_seed_does_not_change_frozen_data_split(tmp_path: Path) -> None:
+    labels = ["alpha", "beta", "gamma"]
+    frame = pd.DataFrame(
+        [
+            {
+                "text": f"example {label} {index}",
+                "label_id": label_id,
+                "label_name": label,
+                "split": "train",
+            }
+            for label_id, label in enumerate(labels)
+            for index in range(20)
+        ]
+    )
+    train_path = tmp_path / "train.parquet"
+    labels_path = tmp_path / "labels.json"
+    frame.to_parquet(train_path, index=False)
+    write_json(labels_path, build_label_mapping(labels))
+    config = {
+        "data": {
+            "train_path": str(train_path),
+            "labels_path": str(labels_path),
+            "validation_size": 0.2,
+            "split_seed": 42,
+        }
+    }
+
+    _, train_42, val_42, _ = _prepare_data(
+        config, seed=42, smoke=False, load_test=False
+    )
+    _, train_43, val_43, _ = _prepare_data(
+        config, seed=43, smoke=False, load_test=False
+    )
+
+    assert train_42["example_id"].tolist() == train_43["example_id"].tolist()
+    assert val_42["example_id"].tolist() == val_43["example_id"].tolist()
 
 
 def test_smoke_training_creates_bundle_resumes_and_builds_report(tmp_path: Path) -> None:

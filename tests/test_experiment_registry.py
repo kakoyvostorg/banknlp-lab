@@ -36,3 +36,22 @@ def test_registry_is_atomic_and_resume_skips_completed_run(tmp_path: Path) -> No
     )
     assert skipped is True
     assert resumed["run_id"] == row["run_id"]
+
+
+def test_registry_can_invalidate_protocol_incompatible_run(tmp_path: Path) -> None:
+    registry = ExperimentRegistry(tmp_path / "artifacts")
+    config = {"seed": 43, "experiment": {"type": "student"}}
+    row, _ = registry.start(
+        config,
+        model_name="student_seed43",
+        seed=43,
+        dataset_revision="fixture",
+        device="cpu",
+        precision="float32",
+    )
+    registry.finish(row["run_id"], status="completed")
+
+    invalid = registry.invalidate(row["run_id"], reason="wrong split seed")
+
+    assert invalid["status"] == "invalid"
+    assert registry.find_completed(row["config_hash"]) is None

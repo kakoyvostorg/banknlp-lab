@@ -46,6 +46,16 @@ def test_frozen_protocol_rejects_mutable_model_revision() -> None:
     assert any("exact 40-character commit hash" in error for error in errors)
 
 
+def test_frozen_protocol_requires_explicit_split_seed() -> None:
+    protocol = load_yaml(PROTOCOL_PATH)
+    config = load_yaml(Path("configs/reliability/student.yaml"))
+    config["data"].pop("split_seed")
+
+    errors = validate_experiment_config(config, protocol)
+
+    assert any("data.split_seed" in error for error in errors)
+
+
 def test_preflight_raises_on_missing_experiment_config() -> None:
     with pytest.raises(ValueError, match="missing frozen experiment configs"):
         validate_cloud_preflight(PROTOCOL_PATH, CONFIG_PATHS[:-1], JOB_PATH)

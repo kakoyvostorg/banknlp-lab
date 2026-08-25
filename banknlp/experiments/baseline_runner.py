@@ -153,6 +153,7 @@ def run_baseline_experiment(
 def _prepare_baseline_data(
     config: dict[str, Any], *, seed: int, smoke: bool, load_test: bool
 ) -> tuple[list[str], pd.DataFrame, pd.DataFrame, pd.DataFrame | None]:
+    split_seed = int(config.get("data", {}).get("split_seed", seed))
     if smoke:
         labels = list(BANKING77_LABELS)
         rows = [
@@ -167,7 +168,7 @@ def _prepare_baseline_data(
             for variant in range(2)
         ]
         full = attach_stable_ids(pd.DataFrame(rows), split="train")
-        train_df, val_df = stratified_train_validation_split(full, 0.5, seed)
+        train_df, val_df = stratified_train_validation_split(full, 0.5, split_seed)
         return labels, train_df, val_df, None
     data_config = config["data"]
     labels = labels_from_mapping(read_json(data_config["labels_path"]))
@@ -175,7 +176,7 @@ def _prepare_baseline_data(
     validate_columns(full_train)
     full_train = attach_stable_ids(full_train, split="train")
     train_df, val_df = stratified_train_validation_split(
-        full_train, float(data_config.get("validation_size", 0.1)), seed
+        full_train, float(data_config.get("validation_size", 0.1)), split_seed
     )
     test_df = None
     if load_test:

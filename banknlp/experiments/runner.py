@@ -446,6 +446,7 @@ def evaluate_logits(
 def _prepare_data(
     config: dict[str, Any], *, seed: int, smoke: bool, load_test: bool
 ) -> tuple[list[str], pd.DataFrame, pd.DataFrame, pd.DataFrame | None]:
+    split_seed = int(config.get("data", {}).get("split_seed", seed))
     if smoke:
         labels = list(BANKING77_LABELS)
         rows = []
@@ -463,7 +464,9 @@ def _prepare_data(
                 )
                 original_index += 1
         full = attach_stable_ids(pd.DataFrame(rows), split="train")
-        train_df, val_df = stratified_train_validation_split(full, validation_size=0.5, seed=seed)
+        train_df, val_df = stratified_train_validation_split(
+            full, validation_size=0.5, seed=split_seed
+        )
         return labels, train_df, val_df, None
 
     data_config = config["data"]
@@ -476,11 +479,13 @@ def _prepare_data(
         test_df = preprocess_frame(pd.read_parquet(data_config["test_path"]))
         validate_columns(test_df)
         test_df = attach_stable_ids(test_df, split="test")
-    full_train = _maybe_limit(full_train, data_config.get("limit_train_samples"), seed)
+    full_train = _maybe_limit(
+        full_train, data_config.get("limit_train_samples"), split_seed
+    )
     train_df, val_df = stratified_train_validation_split(
         full_train,
         validation_size=float(data_config.get("validation_size", 0.1)),
-        seed=seed,
+        seed=split_seed,
     )
     if val_df.empty:
         raise ValueError("Validation split is empty; official test cannot be used as fallback")
@@ -745,6 +750,7 @@ def _data_provenance(config: dict[str, Any], *, include_test: bool) -> dict[str,
         "dataset_revision": data.get("dataset_revision"),
         "dataset_source_revision": data.get("dataset_source_revision"),
         "validation_size": data.get("validation_size"),
+        "split_seed": data.get("split_seed", config.get("seed", 42)),
         "test_loaded": include_test,
         "files": files,
     }

@@ -38,7 +38,7 @@ def validate_experiment_config(
         dataset["source_revision"],
     )
     _expect(errors, "data.validation_size", data_config.get("validation_size"), dataset["validation_size"])
-    _expect(errors, "seed", config.get("seed"), dataset["split_seed"])
+    _expect(errors, "data.split_seed", data_config.get("split_seed"), dataset["split_seed"])
     _expect(
         errors,
         "evaluation.selection_metric",
@@ -49,6 +49,7 @@ def validate_experiment_config(
         errors.append("evaluation.evaluate_test must remain false during cloud training")
 
     frozen_model = protocol["models"][experiment_type]
+    _expect(errors, "seed", config.get("seed"), frozen_model["seed"])
     model_config = config.get("model", {})
     _expect(
         errors,
@@ -120,7 +121,7 @@ def validate_cloud_preflight(
             item
             for item in job.get("inputs", [])
             if isinstance(item, dict)
-            and item.get("artifacts/reliability_t4_artifacts.tar.gz") == "RESUME_ARCHIVE"
+            and item.get("artifacts/reliability_t4_resume.tar.gz") == "RESUME_ARCHIVE"
         ]
         if not resume_inputs:
             errors.append(

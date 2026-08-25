@@ -63,6 +63,7 @@ class TransformerTrainingConfig:
 def train_transformer_from_config(config_path: str | Path) -> dict[str, Any]:
     config = load_yaml(config_path)
     seed = int(config.get("seed", 42))
+    split_seed = int(config.get("data", {}).get("split_seed", seed))
     set_seed(seed)
 
     labels = labels_from_mapping(read_json(config["data"]["labels_path"]))
@@ -73,7 +74,7 @@ def train_transformer_from_config(config_path: str | Path) -> dict[str, Any]:
     train_full_df = _maybe_limit_frame(
         train_full_df,
         config.get("data", {}).get("limit_train_samples"),
-        seed,
+        split_seed,
     )
     test_df = _maybe_limit_frame(
         test_df,
@@ -84,7 +85,7 @@ def train_transformer_from_config(config_path: str | Path) -> dict[str, Any]:
     train_df, val_df = stratified_train_validation_split(
         train_full_df,
         validation_size=float(config.get("data", {}).get("validation_size", 0.1)),
-        seed=seed,
+        seed=split_seed,
     )
     if val_df.empty:
         raise ValueError("Validation split is empty; official test cannot be used as fallback.")

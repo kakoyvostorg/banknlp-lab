@@ -12,6 +12,7 @@ data:
   dataset_revision: 90d4e2ee5521c04fc1488f065b8b083658768c57
   dataset_source_revision: 57ec275d8078af65b7731c2a98be812d844a6d6b
   validation_size: 0.50
+  split_seed: 42
   limit_train_samples: 154
 
 model:

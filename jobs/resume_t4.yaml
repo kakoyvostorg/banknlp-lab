@@ -12,7 +12,7 @@ env:
       - jobs
 inputs:
   - configs/reliability
-  - artifacts/reliability_t4_artifacts.tar.gz: RESUME_ARCHIVE
+  - artifacts/reliability_t4_resume.tar.gz: RESUME_ARCHIVE
 outputs:
   - artifacts/reliability_t4_recovery_artifacts.tar.gz
 cloud-instance-types:

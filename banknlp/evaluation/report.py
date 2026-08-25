@@ -238,7 +238,7 @@ Model selection, temperature fitting, and selective thresholds use validation da
 
 - Registered non-smoke runs: {len(comparison)}.
 - Synthetic smoke runs excluded: {len(smoke_rows)}.
-- Failed or interrupted runs retained: {len(failed_rows)}.
+- Failed, interrupted, or protocol-invalid runs retained: {len(failed_rows)}.
 - Single-seed results must be interpreted as pilots unless a repeated seed is present.
 - Synthetic text perturbations are not a substitute for production or real OOD traffic.
 

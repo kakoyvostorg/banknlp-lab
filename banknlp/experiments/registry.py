@@ -188,6 +188,22 @@ class ExperimentRegistry:
         write_json(manifest_path, manifest)
         return row
 
+    def invalidate(self, run_id: str, *, reason: str) -> dict[str, str]:
+        """Exclude a completed run whose experimental protocol was later found invalid."""
+        rows = self.read_rows()
+        try:
+            row = next(item for item in rows if item["run_id"] == run_id)
+        except StopIteration as exc:
+            raise KeyError(f"Unknown run_id: {run_id}") from exc
+        row.update({"status": "invalid", "error": reason})
+        self._upsert(row)
+        artifact_dir = self.artifact_root / "runs" / run_id
+        manifest_path = artifact_dir / "manifest.json"
+        manifest = read_json(manifest_path) if manifest_path.exists() else {}
+        manifest.update(row)
+        write_json(manifest_path, manifest)
+        return row
+
     def annotate_manifest(self, run_id: str, **metadata: Any) -> dict[str, Any]:
         rows = self.read_rows()
         matching = [row for row in rows if row["run_id"] == run_id]

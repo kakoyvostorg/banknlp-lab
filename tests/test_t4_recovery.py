@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from scripts.run_t4_recovery import _restore_archive
+from scripts.run_t4_stages import _materialize_seed_config
 
 
 def test_recovery_job_passes_staged_archive_to_runner() -> None:
@@ -15,8 +16,31 @@ def test_recovery_job_passes_staged_archive_to_runner() -> None:
 
     assert job["cmd"].endswith("--resume-archive ${RESUME_ARCHIVE}")
     assert {
-        "artifacts/reliability_t4_artifacts.tar.gz": "RESUME_ARCHIVE"
+        "artifacts/reliability_t4_resume.tar.gz": "RESUME_ARCHIVE"
     } in job["inputs"]
+
+
+def test_repeated_training_seed_preserves_frozen_split_seed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "student.yaml"
+    source.write_text(
+        yaml.safe_dump(
+            {
+                "seed": 42,
+                "experiment": {"name": "student", "type": "student"},
+                "data": {"split_seed": 42},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+
+    runtime = _materialize_seed_config(source, 43, None)
+    config = yaml.safe_load(runtime.read_text(encoding="utf-8"))
+
+    assert config["seed"] == 43
+    assert config["data"]["split_seed"] == 42
 
 
 def test_restore_archive_rejects_path_traversal(tmp_path: Path) -> None:
