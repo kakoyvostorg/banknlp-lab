@@ -1,0 +1,41 @@
+protocol_version: "1.1.0"
+status: frozen_for_validation_tuning
+frozen_at_utc: "2026-08-26T02:10:00Z"
+parent_protocol_sha256: 8cba0544bbe1be33b5bc5194c8ca319cb5f801781dea819fd82a804c62c998a1
+
+dataset:
+  name: PolyAI/banking77
+  revision: 90d4e2ee5521c04fc1488f065b8b083658768c57
+  source_revision: 57ec275d8078af65b7731c2a98be812d844a6d6b
+  validation_size: 0.10
+  split_seed: 42
+
+search_space:
+  lora:
+    epochs: [15]
+    seeds: [42]
+  student:
+    epochs: [25]
+    seeds: [42, 43]
+  student_kd:
+    epochs: [15]
+    seed_42_candidates:
+      - {alpha_ce: 0.75, temperature: 2.0}
+      - {alpha_ce: 0.90, temperature: 2.0}
+      - {alpha_ce: 0.75, temperature: 4.0}
+    repeat_seed: 43
+    repeat_rule: best_seed_42_val_macro_f1
+
+selection:
+  split: validation
+  metric: val_macro_f1
+
+test_gate:
+  evaluate_during_tuning: false
+  official_test_loaded: false
+
+cloud:
+  instance_type: gt4.1
+  max_budget_rub: 150.0
+  hard_runtime_hours: 1.25
+

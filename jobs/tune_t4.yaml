@@ -1,0 +1,23 @@
+name: banknlp-reliability-t4-tuning
+desc: Validation-only epoch and distillation tuning plus representative GPU benchmarks.
+cmd: python scripts/run_t4_tuning.py --resume-archive ${RESUME_ARCHIVE}
+env:
+  python:
+    type: manual
+    version: "3.11"
+    requirements-file: jobs/t4_requirements.txt
+    local-paths:
+      - banknlp
+      - scripts
+      - jobs
+inputs:
+  - configs/reliability
+  - artifacts/reliability_t4_resume.tar.gz: RESUME_ARCHIVE
+outputs:
+  - artifacts/reliability_t4_tuning_artifacts.tar.gz
+cloud-instance-types:
+  - gt4.1
+graceful-shutdown:
+  signal: SIGTERM
+  timeout: 60s
+

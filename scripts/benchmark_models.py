@@ -112,6 +112,8 @@ def benchmark_model(
             "rows": rows,
         },
     )
+    if resolved.type == "cuda":
+        torch.cuda.empty_cache()
     typer.echo(f"Saved benchmark to {output}")
 
 
