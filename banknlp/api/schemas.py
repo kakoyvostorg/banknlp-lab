@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -28,6 +30,7 @@ class PredictResponse(BaseModel):
     top_k: list[IntentScoreResponse]
     is_critical: bool
     is_uncertain: bool
+    decision: Literal["accepted", "escalate"] | None = None
     latency_ms: float
 
 

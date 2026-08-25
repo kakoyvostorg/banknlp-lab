@@ -36,6 +36,7 @@ class Prediction:
             "top_k": [score.__dict__ for score in self.top_k],
             "is_critical": self.is_critical,
             "is_uncertain": self.is_uncertain,
+            "decision": "escalate" if self.is_uncertain else "accepted",
             "latency_ms": self.latency_ms,
         }
 
@@ -44,8 +45,7 @@ class Predictor(Protocol):
     labels: list[str]
     confidence_threshold: float
 
-    def predict(self, text: str, top_k: int = 3) -> Prediction:
-        ...
+    def predict(self, text: str, top_k: int = 3) -> Prediction: ...
 
     def predict_batch(self, texts: list[str], top_k: int = 3) -> list[Prediction]:
         return [self.predict(text, top_k=top_k) for text in texts]
@@ -67,7 +67,9 @@ class SklearnPredictor:
         normalized = normalize_text(text)
         probabilities = self.model.predict_proba([normalized])[0]
         latency_ms = (time.perf_counter() - started) * 1000
-        return build_prediction(probabilities, self.labels, top_k, self.confidence_threshold, latency_ms)
+        return build_prediction(
+            probabilities, self.labels, top_k, self.confidence_threshold, latency_ms
+        )
 
     def predict_batch(self, texts: list[str], top_k: int = 3) -> list[Prediction]:
         started = time.perf_counter()
@@ -89,11 +91,17 @@ class TransformerPredictor:
         confidence_threshold: float = 0.6,
         device: str = "auto",
         max_length: int = 96,
+        temperature: float = 1.0,
+        model_run_id: str | None = None,
     ) -> None:
         self.labels = labels
         self.confidence_threshold = confidence_threshold
         self.device = resolve_device(device)
         self.max_length = max_length
+        if temperature <= 0:
+            raise ValueError("temperature must be positive")
+        self.temperature = float(temperature)
+        self.model_run_id = model_run_id
         self.tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir)
         self.model = AutoModelForSequenceClassification.from_pretrained(checkpoint_dir)
         self.model.to(self.device)
@@ -103,7 +111,9 @@ class TransformerPredictor:
         started = time.perf_counter()
         probabilities = self._predict_probabilities([text])[0]
         latency_ms = (time.perf_counter() - started) * 1000
-        return build_prediction(probabilities, self.labels, top_k, self.confidence_threshold, latency_ms)
+        return build_prediction(
+            probabilities, self.labels, top_k, self.confidence_threshold, latency_ms
+        )
 
     def predict_batch(self, texts: list[str], top_k: int = 3) -> list[Prediction]:
         started = time.perf_counter()
@@ -127,7 +137,7 @@ class TransformerPredictor:
         encoded = {key: value.to(self.device) for key, value in encoded.items()}
         with torch.no_grad():
             outputs = self.model(**encoded)
-            probabilities = torch.softmax(outputs.logits, dim=-1)
+            probabilities = torch.softmax(outputs.logits / self.temperature, dim=-1)
         return probabilities.detach().cpu().numpy()
 
 

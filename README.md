@@ -1,354 +1,337 @@
-# BankNLP Lab
+# BankNLP Reliability Lab
 
-Production-like NLP pipeline for banking customer intent classification on [BANKING77](https://huggingface.co/datasets/PolyAI/banking77).
+Reproducible BANKING77 research repository for comparing full fine-tuning, LoRA,
+a small student, and the same student trained with logit distillation. The project
+also evaluates confidence calibration, selective escalation, far-OOD detection,
+deterministic text perturbations, hard confusions, and inference efficiency.
 
-The project compares a classical TF-IDF + Logistic Regression baseline with a
-DistilBERT classifier trained through a custom PyTorch loop. It also includes
-banking business metrics for critical intents, FastAPI inference, request
-monitoring, Docker, and tests.
+The repository extends the original `banknlp-lab` MVP without replacing its
+TF-IDF baseline, transformer training path, FastAPI service, or monitoring code.
 
-## Problem Statement
+## Research questions
 
-Banks care about more than average accuracy. Missing an urgent request such as
-`lost_or_stolen_card` or `compromised_card` can create direct customer risk, hence
-this project tracks both ML quality and business-oriented risk metrics.
+1. What quality–efficiency trade-off does LoRA make relative to full DistilBERT fine-tuning?
+2. Does logit distillation improve a fixed tiny-student architecture over hard labels alone?
+3. Can confidence and escalation thresholds be fitted without test leakage?
+4. How do the models behave on far-OOD inputs and deterministic realistic perturbations?
 
-Input:
+## Leakage and reporting rules
 
-```json
-{"text": "My card was stolen yesterday and I need to block it"}
-```
-
-Output:
-
-```json
-{
-  "intent": "lost_or_stolen_card",
-  "confidence": 0.97,
-  "top_k": [{"label": "lost_or_stolen_card", "score": 0.97}],
-  "is_critical": true,
-  "is_uncertain": false,
-  "latency_ms": 18.4
-}
-```
+- Official BANKING77 train is split 90/10 with stratification and seed 42.
+- Early stopping and checkpoint selection use validation macro-F1 only.
+- Temperature is fitted on validation NLL only.
+- Selective thresholds are chosen on validation only.
+- OOD validation selects an operating point; OOD test is final evaluation only.
+- Official test evaluation requires both `evaluation.evaluate_test: true` and CLI
+  `--allow-test`; every access is appended to `artifacts/test_access_log.jsonl`.
+- Logits and predictions are joined by stable SHA-256 `example_id`, never row position alone.
+- Synthetic smoke results are explicitly marked and excluded from research tables.
+- Report numbers are generated from saved artifacts. Do not type experimental numbers into docs.
 
 ## Setup
 
-Python 3.11+ is recommended. On MacBook Air M1 2020, the default transformer
-config uses small batches and `device: auto`, which selects `mps` when available
-and falls back to CPU.
+Python 3.11+ is required.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install --upgrade pip
-pip install -e ".[dev]"
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
 ```
 
-## Project Structure
+## Local validation
 
-```text
-banknlp_lab/
-  README.md
-  pyproject.toml
-  Dockerfile
-  configs/
-    baseline.yaml
-    bert.yaml
-    bert_smoke.yaml
-    bert_5epoch.yaml
-    bert_10epoch.yaml
-    inference.yaml
-    inference_transformer.yaml
-  banknlp/
-    data/          # BANKING77 loading, preprocessing, split utilities
-    models/        # sklearn baseline and transformer dataset/model helpers
-    training/      # baseline and custom PyTorch transformer training loops
-    metrics/       # ML metrics, business metrics, calibration helpers
-    inference/     # model registry and predictor interfaces
-    monitoring/    # request logging, aggregate metrics, drift report
-    api/           # FastAPI app and schemas
-  scripts/
-    download_data.py
-    download_model.py
-    train_baseline.py
-    train_transformer.py
-    evaluate_model.py
-    serve.py
-  tests/
-    test_api.py
-    test_metrics.py
-    test_predictor.py
-    test_preprocess.py
-    test_splits.py
-  data/            # ignored except .gitkeep
-  artifacts/       # ignored except .gitkeep
-  notebooks/       # placeholder for EDA/error analysis notebooks
+Run all tests:
+
+```bash
+pytest -q
 ```
+
+Run an offline one-step smoke. It uses a tiny synthetic PyTorch model, touches no
+official test data, downloads no model, and verifies the runner, optimizer,
+checkpoint, logits, manifest, registry, and resume path:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/student.yaml \
+  --smoke
+```
+
+The synthetic backend is a wiring test, not evidence about BANKING77 quality.
 
 ## Data
 
-Download and prepare BANKING77:
+Prepare BANKING77 with the original preprocessing and label mapping:
 
 ```bash
 python scripts/download_data.py --dataset banking77 --output data/processed
 ```
 
-Expected files:
+The research configs pin `PolyAI/banking77` to commit
+`90d4e2ee5521c04fc1488f065b8b083658768c57`. The raw-CSV fallback is independently
+pinned to upstream commit `57ec275d8078af65b7731c2a98be812d844a6d6b`;
+prepared file hashes are recorded in each run manifest.
+
+Prepare explicit CLINC OOS validation/test examples for far-OOD evaluation:
+
+```bash
+python scripts/prepare_ood.py \
+  --output data/processed/clinc_oos \
+  --revision <PINNED_REVISION>
+```
+
+Model revisions, the split protocol, selection rules, and the cloud stage order are
+frozen in `configs/reliability/protocol.yaml`. Any intentional change creates a new
+protocol version rather than silently changing this one.
+
+## Fixed experiments
+
+Tracked TF-IDF + logistic-regression baseline:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/baseline.yaml
+```
+
+Teacher/full fine-tuning:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/teacher.yaml
+```
+
+DistilBERT LoRA (`r=8`, `alpha=16`, `q_lin`/`v_lin`):
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/lora_r8.yaml
+```
+
+Plain `prajjwal1/bert-tiny` student:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/student.yaml
+```
+
+For KD, replace `REPLACE_WITH_TEACHER_RUN` in
+`configs/reliability/student_kd.yaml` with the completed teacher run ID. The
+teacher cache is verified against hard labels by stable ID before training:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config configs/reliability/student_kd.yaml
+```
+
+The plain and distilled student configs use the same architecture, seed, split,
+optimizer settings, and stopping rule. Only the objective changes.
+
+## Final test gate
+
+Only after configurations, checkpoints, calibration procedure, and threshold
+rules are frozen, set `evaluation.evaluate_test: true` in the relevant config and run:
+
+```bash
+python scripts/run_reliability_lab.py \
+  --config <FROZEN_CONFIG> \
+  --allow-test
+```
+
+The runner refuses test access during `--smoke` and records final access in the ledger.
+
+## Offline reliability evaluation
+
+Fit temperature and two required selective policies from each run's validation logits:
+
+```bash
+python scripts/evaluate_reliability.py \
+  --registry artifacts/experiments.csv
+```
+
+Generated per-run files include:
 
 ```text
-data/processed/train.parquet
-data/processed/test.parquet
-data/processed/labels.json
-data/processed/dataset_report.json
+temperature.json
+selective_policies.json
+reliability_bins.csv
+risk_coverage.csv
+reliability_metrics.json
+inference_bundle.json       # when exported for API use
 ```
 
-Rows contain:
+The required policies are maximum validation coverage at:
+
+- selective accuracy at least 0.97;
+- critical unsafe rate at most 0.05.
+
+When a constraint cannot be met, the nearest point and its violation are stored.
+
+## OOD and robustness
+
+Export aligned logits for any prepared parquet split:
+
+```bash
+python scripts/export_logits.py \
+  --checkpoint artifacts/runs/<RUN_ID>/checkpoint \
+  --input data/processed/clinc_oos/validation.parquet \
+  --output artifacts/runs/<RUN_ID>/ood_val_logits.npz
+```
+
+The OOD evaluator compares maximum softmax probability, top-two margin,
+negative predictive entropy, and energy with explicit score orientation. It
+reports AUROC, AUPR-OOD, FPR@95TPR, and ID coverage at 95% OOD recall.
+
+Build final-test perturbations only after the test gate is open:
+
+```bash
+python scripts/build_robustness_suite.py \
+  --input data/processed/test.parquet \
+  --output data/processed/robustness_test.parquet \
+  --run-id <FROZEN_RUN_ID> \
+  --allow-test
+```
+
+Manually inspect at least 50 generated transformations before reporting them.
+Synthetic perturbations are not a production or complete OOD evaluation.
+
+After exporting perturbation logits, compute clean degradation, confidence/ECE
+changes, and error-capture by the frozen selective policy:
+
+```bash
+python scripts/evaluate_robustness.py \
+  --clean-logits artifacts/runs/<RUN_ID>/test_logits.npz \
+  --transformed-data data/processed/robustness_test.parquet \
+  --transformed-logits artifacts/runs/<RUN_ID>/robustness_logits.npz \
+  --inference-bundle artifacts/runs/<RUN_ID>/inference_bundle.json \
+  --output artifacts/runs/<RUN_ID>/robustness_metrics.json
+```
+
+## Efficiency benchmark
+
+Run while the target hardware is still available:
+
+```bash
+python scripts/benchmark_models.py \
+  --checkpoint artifacts/runs/<RUN_ID>/checkpoint \
+  --output artifacts/runs/<RUN_ID>/benchmark.json \
+  --device cuda
+```
+
+The benchmark separates model-only from end-to-end tokenization latency for
+batch sizes 1, 8, and 32, with warmup and p50/p95/p99 latency plus throughput.
+Never mix MPS and T4 timings in one hardware column.
+
+## Report
+
+Build tables and figures only from the registry and saved artifacts:
+
+```bash
+python scripts/build_report.py \
+  --registry artifacts/experiments.csv \
+  --output report
+```
+
+Smoke runs are excluded automatically; failed/interrupted runs remain visible.
+
+## Artifact layout
 
 ```text
-text
-label_id
-label_name
-split
+artifacts/
+  experiments.csv
+  cost_ledger.csv
+  cloud_preflight.json
+  frozen_inputs/           # exact protocol/config/job/requirements snapshot
+  test_access_log.jsonl
+  runs/<RUN_ID>/
+    config.yaml
+    manifest.json
+    protocol.yaml
+    model_metadata.json
+    training_log.csv
+    train_logits.npz        # teacher
+    val_logits.npz
+    test_logits.npz         # only after explicit final-test gate
+    metrics.json
+    checkpoint/
+    stderr.log              # failed run
 ```
 
-## Training
+Completed matching config hashes are skipped on resume. A partial checkpoint is
+not a completed run. The manifest records the exact dataset/model revisions,
+source-tree and protocol hashes, package/CUDA versions, input hashes, artifact
+sizes, and artifact SHA-256 checksums.
 
-Train the sklearn baseline:
+## Inference API
+
+The original endpoints remain:
+
+- `GET /health`
+- `POST /predict`
+- `POST /predict-batch`
+- `GET /metrics`
+
+A transformer config may reference a validation-fitted `calibration_bundle`.
+The predictor divides logits by the stored positive temperature, returns
+calibrated confidence, preserves argmax intent, and adds
+`decision: accepted|escalate`. A mismatched model run ID is rejected.
+
+Start the service explicitly (module import never opens a heavy checkpoint):
 
 ```bash
-python scripts/train_baseline.py --config configs/baseline.yaml
-```
-
-Artifacts:
-
-```text
-artifacts/baseline/model.joblib
-artifacts/baseline/metrics.json
-artifacts/baseline/error_analysis.csv
-```
-
-Model weights, trained artifacts, request logs, and processed data are not
-included in the public repository. Yout can reproduce them with the data download and training commands
-below.
-
-Fine-tune DistilBERT with a custom PyTorch loop:
-
-```bash
-python scripts/train_transformer.py --config configs/bert.yaml
-```
-
-Run the longer 5-epoch DistilBERT experiment from the default Hugging Face
-checkpoint:
-
-```bash
-python scripts/train_transformer.py --config configs/bert_5epoch.yaml
-```
-
-Run the overnight-style 10-epoch experiment with early stopping:
-
-```bash
-python scripts/train_transformer.py --config configs/bert_10epoch.yaml
-```
-
-If the first run gets stuck downloading model weights, pre-download them:
-
-```bash
-python scripts/download_model.py --model distilbert-base-uncased
-```
-
-Artifacts:
-
-```text
-artifacts/transformer/checkpoint/
-artifacts/transformer/metrics.json
-artifacts/transformer/training_log.csv
-artifacts/transformer/error_analysis.csv
-```
-
-For quick local smoke runs, set `limit_train_samples` and `limit_eval_samples`
-inside `configs/bert.yaml`, or use the ready-made smoke config:
-
-```bash
-python scripts/train_transformer.py --config configs/bert_smoke.yaml
-```
-
-## Metrics
-
-Classification metrics:
-
-- accuracy
-- macro-F1
-- weighted-F1
-- top-3 accuracy
-- confusion matrix
-- per-class precision, recall, and F1
-
-Business metrics:
-
-- critical intent recall
-- critical false negative rate
-- uncertain case rate
-- confidence-threshold coverage
-- p50/p95 latency when latency data is available
-
-Critical intents:
-
-```text
-lost_or_stolen_card
-compromised_card
-cash_withdrawal_not_recognised
-direct_debit_payment_not_recognised
-card_payment_not_recognised
-verify_source_of_funds
-unable_to_verify_identity
-```
-
-Results table template:
-
-| Model | Accuracy | Macro-F1 | Critical Recall | Top-3 Acc | p95 Latency |
-|---|---:|---:|---:|---:|---:|
-| TF-IDF + LogReg | 0.858 | 0.857 | 0.807 | 0.956 | n/a |
-| DistilBERT, 3 epochs | 0.840 | 0.830 | 0.789 | 0.955 | fill after API benchmark |
-| DistilBERT, 10 epochs | 0.923 | 0.923 | 0.929 | 0.976 | fill after API benchmark |
-
-## Qualitative Error Analysis
-
-On the BANKING77 test set, the 10-epoch transformer fixes many baseline errors:
-276 examples where DistilBERT is correct and the baseline is wrong, versus 76
-examples where the baseline is correct and DistilBERT is wrong. Both models miss
-162 examples.
-
-Some of them Transformer model errors are close like (4) or just unlucky in the ambigous situations like (5), however some of them (8, 9) demonstrate there is definitely possiblity for improvement.
-
-Representative test-set examples:
-
-| # | Case | Text | True intent | Baseline prediction | Transformer prediction | Takeaway |
-|---:|---|---|---|---|---|---|
-| 1 | Transformer wins | "There is an ATM withdrawl in the app I don't recognize." | `cash_withdrawal_not_recognised` | `card_payment_not_recognised` | `cash_withdrawal_not_recognised` | Transformer handles the ATM/cash context better. |
-| 2 | Transformer wins | "I can't verify my identity." | `unable_to_verify_identity` | `verify_my_identity` | `unable_to_verify_identity` | Transformer separates inability from a generic verification request. |
-| 3 | Transformer wins | "My bags were stolen. I need a new card but need to cancel the stolen one." | `lost_or_stolen_card` | `cancel_transfer` | `lost_or_stolen_card` | Transformer catches the banking risk intent despite cancellation wording. |
-| 4 | Baseline wins | "How do I reset my PIN?" | `pin_blocked` | `pin_blocked` | `change_pin` | Keyword matching helps when labels are lexically close. |
-| 5 | Baseline wins | "What happened to my top-up?" | `top_up_reverted` | `top_up_reverted` | `pending_top_up` | Transformer can over-interpret ambiguous status questions. |
-| 6 | Baseline wins | "Can you freeze my account? I just saw there are transactions on my account that I don't recognize." | `card_payment_not_recognised` | `card_payment_not_recognised` | `compromised_card` | Both are risk-related, but the transformer routes to the broader fraud intent. |
-| 7 | Both fail | "what is this charge on my account" | `direct_debit_payment_not_recognised` | `extra_charge_on_statement` | `extra_charge_on_statement` | The text is too generic without payment-channel context. |
-| 8 | Both fail | "How do I freeze my account?" | `compromised_card` | `terminate_account` | `terminate_account` | "Freeze account" is underspecified and overlaps with account closure language. |
-| 9 | Both fail | "I cannot find my credit card." | `lost_or_stolen_card` | `topping_up_by_card` | `topping_up_by_card` | Short card-related texts remain brittle and need better coverage. |
-
-## Evaluation
-
-Evaluate the model configured in `configs/inference.yaml`:
-
-```bash
-python scripts/evaluate_model.py --config configs/inference.yaml
-```
-
-By default, inference config points to the sklearn baseline. To evaluate the
-transformer checkpoint, set:
-
-```yaml
-model:
-  type: transformer
-  checkpoint_dir: artifacts/transformer/checkpoint
-```
-
-Or use the ready-made 10-epoch transformer inference config:
-
-```bash
-python scripts/evaluate_model.py --config configs/inference_transformer.yaml
 python scripts/serve.py --config configs/inference_transformer.yaml
 ```
 
-Error analysis files include:
+## DataSphere execution
 
-```text
-text,true_label,predicted_label,confidence,is_critical,error_type
-```
+Cloud execution is intentionally separate from local implementation. Supply a
+DataSphere Project ID and obtain budget approval before either command is run.
 
-Dangerous errors are marked as `critical_missed` when a critical true intent is
-predicted as a non-critical class.
-
-## API
-
-Start the service:
+`jobs/smoke.yaml` is a real CUDA/download/checkpoint smoke using a 154-example
+train-only subset. It is distinct from local synthetic `--smoke`, never reads
+official test, is excluded from research tables, pins a CUDA-12-compatible
+PyTorch environment, and exports a downloadable artifact archive:
 
 ```bash
-python scripts/serve.py --config configs/inference.yaml
+datasphere project job execute \
+  -p <DATASPHERE_PROJECT_ID> \
+  -c jobs/smoke.yaml
 ```
 
-Endpoints:
-
-```text
-GET /health
-POST /predict
-POST /predict-batch
-GET /metrics
-```
-
-Example:
+Only after the cloud smoke succeeds, the prepared sequential T4 job may be
+approved separately. It uses `gt4.1`, an in-process 4h50m deadline, a
+5-hour/1,000 RUB budget guard, a 4h20m optional-stage cutoff, and a 4h40m
+save-only cutoff. It uses one GPU job rather than parallel instances:
 
 ```bash
-curl -X POST "http://localhost:8000/predict" \
-  -H "Content-Type: application/json" \
-  -d '{"text": "My card was stolen yesterday and I need to block it", "top_k": 3}'
+python scripts/preflight_cloud_training.py
 ```
 
-## Monitoring
-
-Request logs are written as JSONL. Raw text is not stored; only a SHA-256 hash is
-kept.
-
-```json
-{
-  "timestamp": "2026-06-25T12:00:00+00:00",
-  "text_hash": "abc123",
-  "predicted_intent": "lost_or_stolen_card",
-  "confidence": 0.97,
-  "is_critical": true,
-  "is_uncertain": false,
-  "latency_ms": 18.4
-}
-```
-
-`GET /metrics` returns request count, mean confidence, uncertain rate, intent
-distribution, p50/p95 latency, and a simple drift report against the training
-intent distribution when `dataset_report.json` exists.
-
-## Tests and Quality
+The preflight fails if a revision or training setting drifts, test evaluation is
+enabled, the student/KD architecture differs, or the job target is not `gt4.1`.
+The training job downloads only the official BANKING77 train split; official test
+is not downloaded or opened during model training.
 
 ```bash
-pytest
-ruff check .
+datasphere project job execute \
+  -p <DATASPHERE_PROJECT_ID> \
+  -c jobs/sweep_t4.yaml
 ```
 
-The test suite covers preprocessing, label mapping, business metrics, predictor
-output formatting, and FastAPI endpoints with a mocked predictor.
+The hourly rates in the guard are planning values from the handoff specification.
+Re-verify current DataSphere pricing and the available instance type immediately
+before approving the cloud run.
 
-## Docker
+After any cloud run, verify in Billing that no GPU computation remains active.
+The repository does not contain credentials, tokens, or service-account keys.
 
-Build:
+## Honest interpretation
 
-```bash
-docker build -t banknlp-lab .
-```
-
-Run after mounting local data/artifacts:
-
-```bash
-docker run --rm -p 8000:8000 \
-  -v "$PWD/data:/app/data" \
-  -v "$PWD/artifacts:/app/artifacts" \
-  banknlp-lab
-```
-
-Docker is CPU-oriented for portability. MPS acceleration is intended for local
-macOS runs outside Docker.
-
-## Possible Future Improvementes
-
-- Semantic search for similar customer requests.
-- RAG-lite suggestions for support operators.
-- Temperature scaling for calibration.
-- Distillation into a smaller inference model.
-- Batch inference on CFPB complaints.
-- Streamlit monitoring dashboard.
+- LoRA reduces trainable parameters but normally does not make the unchanged
+  DistilBERT architecture much faster at inference.
+- Distillation changes the training objective, not the student architecture;
+  latency and size gains come from the student itself.
+- Temperature scaling may improve NLL/ECE without changing accuracy.
+- A negative KD result is valid after verifying ID alignment, KL direction,
+  temperature-squared scaling, and CE/KD magnitudes.
+- Single-seed results are pilots, not statistically robust conclusions.
+- Do not call the system production-ready without real load and operational OOD tests.

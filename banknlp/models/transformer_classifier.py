@@ -12,6 +12,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer, PreT
 @dataclass(frozen=True)
 class TransformerModelConfig:
     pretrained_model_name: str = "distilbert-base-uncased"
+    pretrained_model_revision: str | None = None
     max_length: int = 96
 
     @classmethod
@@ -19,6 +20,11 @@ class TransformerModelConfig:
         return cls(
             pretrained_model_name=str(
                 payload.get("pretrained_model_name", cls.pretrained_model_name)
+            ),
+            pretrained_model_revision=(
+                str(payload["pretrained_model_revision"])
+                if payload.get("pretrained_model_revision")
+                else None
             ),
             max_length=int(payload.get("max_length", cls.max_length)),
         )
@@ -55,14 +61,17 @@ class BankingIntentDataset(Dataset):
 def load_transformer_components(
     model_name_or_path: str,
     labels: list[str],
+    revision: str | None = None,
 ) -> tuple[PreTrainedTokenizerBase, AutoModelForSequenceClassification]:
     label2id = {label: idx for idx, label in enumerate(labels)}
     id2label = {idx: label for idx, label in enumerate(labels)}
-    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
+    revision_kwargs = {"revision": revision} if revision else {}
+    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, **revision_kwargs)
     model = AutoModelForSequenceClassification.from_pretrained(
         model_name_or_path,
         num_labels=len(labels),
         id2label=id2label,
         label2id=label2id,
+        **revision_kwargs,
     )
     return tokenizer, model

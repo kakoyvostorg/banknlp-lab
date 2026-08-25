@@ -120,7 +120,9 @@ def _weighted_average(values: list[float], weights: list[int]) -> float:
     total = sum(weights)
     if total == 0:
         return 0.0
-    return float(np.average(np.asarray(values, dtype=float), weights=np.asarray(weights, dtype=float)))
+    return float(
+        np.average(np.asarray(values, dtype=float), weights=np.asarray(weights, dtype=float))
+    )
 
 
 def build_error_analysis(

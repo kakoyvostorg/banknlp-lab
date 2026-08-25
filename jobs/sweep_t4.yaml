@@ -1,0 +1,21 @@
+name: banknlp-reliability-t4
+desc: Sequential budget-guarded reliability experiments on one NVIDIA T4.
+cmd: python scripts/run_t4_stages.py
+env:
+  python:
+    type: manual
+    version: "3.11"
+    requirements-file: jobs/t4_requirements.txt
+    local-paths:
+      - banknlp
+      - scripts
+      - jobs
+inputs:
+  - configs/reliability
+outputs:
+  - artifacts/reliability_t4_artifacts.tar.gz
+cloud-instance-types:
+  - gt4.1
+graceful-shutdown:
+  signal: SIGTERM
+  timeout: 60s

@@ -87,13 +87,17 @@ def train_transformer_from_config(config_path: str | Path) -> dict[str, Any]:
         seed=seed,
     )
     if val_df.empty:
-        val_df = test_df
+        raise ValueError("Validation split is empty; official test cannot be used as fallback.")
 
     model_config = TransformerModelConfig.from_mapping(config.get("model", {}))
     training_config = TransformerTrainingConfig.from_mapping(config.get("training", {}))
     device = resolve_device(training_config.device)
 
-    tokenizer, model = load_transformer_components(model_config.pretrained_model_name, labels)
+    tokenizer, model = load_transformer_components(
+        model_config.pretrained_model_name,
+        labels,
+        model_config.pretrained_model_revision,
+    )
     model.to(device)
 
     train_loader = _build_loader(
@@ -161,7 +165,9 @@ def train_transformer_from_config(config_path: str | Path) -> dict[str, Any]:
             labels=labels,
             probabilities=val_outputs["probabilities"],
             top_k=int(config.get("evaluation", {}).get("top_k", 3)),
-            confidence_threshold=float(config.get("evaluation", {}).get("confidence_threshold", 0.6)),
+            confidence_threshold=float(
+                config.get("evaluation", {}).get("confidence_threshold", 0.6)
+            ),
         )
         row = {
             "epoch": epoch,
@@ -267,7 +273,9 @@ def _train_one_epoch(
         loss.backward()
         losses.append(float(loss.detach().cpu()) * training_config.gradient_accumulation_steps)
 
-        should_step = step % training_config.gradient_accumulation_steps == 0 or step == len(train_loader)
+        should_step = step % training_config.gradient_accumulation_steps == 0 or step == len(
+            train_loader
+        )
         if should_step:
             torch.nn.utils.clip_grad_norm_(model.parameters(), training_config.max_grad_norm)
             optimizer.step()

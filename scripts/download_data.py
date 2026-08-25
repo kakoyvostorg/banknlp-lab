@@ -19,7 +19,9 @@ app = typer.Typer(help="Download and prepare supported datasets.")
 
 @app.command()
 def main(
-    dataset: Annotated[str, typer.Option(help="Dataset name. Currently only 'banking77'.")] = "banking77",
+    dataset: Annotated[
+        str, typer.Option(help="Dataset name. Currently only 'banking77'.")
+    ] = "banking77",
     output: Annotated[Path, typer.Option(help="Output directory.")] = Path("data/processed"),
 ) -> None:
     if dataset.lower() != "banking77":

@@ -1,0 +1,43 @@
+seed: 42
+
+experiment:
+  name: bert_tiny_cloud_smoke
+  type: student
+  smoke_only: true
+
+data:
+  train_path: data/processed/train.parquet
+  test_path: data/processed/test.parquet
+  labels_path: data/processed/labels.json
+  dataset_revision: 90d4e2ee5521c04fc1488f065b8b083658768c57
+  dataset_source_revision: 57ec275d8078af65b7731c2a98be812d844a6d6b
+  validation_size: 0.50
+  limit_train_samples: 154
+
+model:
+  pretrained_model_name: prajjwal1/bert-tiny
+  pretrained_model_revision: 6f75de8b60a9f8a2fdf7b69cbd86d9e64bcb3837
+  max_length: 32
+
+training:
+  device: cuda
+  precision: float32
+  epochs: 1
+  train_batch_size: 256
+  eval_batch_size: 256
+  gradient_accumulation_steps: 1
+  learning_rate: 0.00005
+  weight_decay: 0.01
+  warmup_ratio: 0.0
+  max_grad_norm: 1.0
+  early_stopping_patience: 1
+  num_workers: 0
+
+evaluation:
+  selection_metric: val_macro_f1
+  top_k: 3
+  confidence_threshold: 0.60
+  evaluate_test: false
+
+tracking:
+  artifact_root: artifacts

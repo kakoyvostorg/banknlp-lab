@@ -1,0 +1,105 @@
+protocol_version: "1.0.0"
+status: frozen_for_training
+frozen_at_utc: "2026-08-25T00:00:00Z"
+
+dataset:
+  name: PolyAI/banking77
+  revision: 90d4e2ee5521c04fc1488f065b8b083658768c57
+  source_repository: PolyAI-LDN/task-specific-datasets
+  source_revision: 57ec275d8078af65b7731c2a98be812d844a6d6b
+  official_train_examples: 10003
+  official_test_examples: 3080
+  validation_size: 0.10
+  split_seed: 42
+  split_method: stratified
+
+selection:
+  checkpoint_metric: val_macro_f1
+  temperature_fit_split: validation
+  temperature_objective: multiclass_nll
+  threshold_fit_split: validation
+  ood_threshold_fit_split: ood_validation
+
+test_gate:
+  evaluate_during_training: false
+  requires_config_flag: evaluation.evaluate_test
+  requires_cli_flag: --allow-test
+  audit_log: artifacts/test_access_log.jsonl
+  timing: once_after_model_and_policy_freeze
+
+models:
+  teacher:
+    name: distilbert-base-uncased
+    revision: 12040accade4e8a0f71eabdb258fecc2e7e948be
+    seed: 42
+    training:
+      epochs: 10
+      learning_rate: 0.00002
+      train_batch_size: 16
+      eval_batch_size: 32
+      gradient_accumulation_steps: 1
+      weight_decay: 0.01
+      warmup_ratio: 0.10
+      early_stopping_patience: 3
+  lora:
+    name: distilbert-base-uncased
+    revision: 12040accade4e8a0f71eabdb258fecc2e7e948be
+    seed: 42
+    lora:
+      r: 8
+      lora_alpha: 16
+      lora_dropout: 0.05
+      bias: none
+      target_modules: [q_lin, v_lin]
+      modules_to_save: [pre_classifier, classifier]
+    training:
+      epochs: 10
+      learning_rate: 0.0002
+      train_batch_size: 16
+      eval_batch_size: 32
+      gradient_accumulation_steps: 1
+      weight_decay: 0.01
+      warmup_ratio: 0.10
+      early_stopping_patience: 3
+  student:
+    name: prajjwal1/bert-tiny
+    revision: 6f75de8b60a9f8a2fdf7b69cbd86d9e64bcb3837
+    seed: 42
+    training:
+      epochs: 15
+      learning_rate: 0.00005
+      train_batch_size: 32
+      eval_batch_size: 64
+      gradient_accumulation_steps: 1
+      weight_decay: 0.01
+      warmup_ratio: 0.10
+      early_stopping_patience: 3
+  student_kd:
+    name: prajjwal1/bert-tiny
+    revision: 6f75de8b60a9f8a2fdf7b69cbd86d9e64bcb3837
+    seed: 42
+    distillation:
+      alpha_ce: 0.5
+      temperature: 2.0
+    training:
+      epochs: 15
+      learning_rate: 0.00005
+      train_batch_size: 32
+      eval_batch_size: 64
+      gradient_accumulation_steps: 1
+      weight_decay: 0.01
+      warmup_ratio: 0.10
+      early_stopping_patience: 3
+
+selective_policies:
+  - max_coverage_at_selective_accuracy_0.97
+  - max_coverage_at_critical_unsafe_rate_0.05
+
+cloud:
+  instance_type: gt4.1
+  max_budget_rub: 1000.0
+  hard_runtime_hours: 5.0
+  process_deadline: 4h50m
+  optional_cutoff: 4h20m
+  save_only_cutoff: 4h40m
+  stage_order: [teacher, lora, student, student_kd]

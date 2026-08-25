@@ -66,12 +66,23 @@ def create_app(
     return app
 
 
-try:
-    app = create_app()
-except Exception as exc:  # pragma: no cover - direct ASGI import before artifacts exist.
-    startup_error = str(exc)
-    app = FastAPI(title="BankNLP Lab API", version="0.1.0")
+def create_unconfigured_app(detail: str = "model loading is explicit") -> FastAPI:
+    """Create a lightweight import-safe ASGI app without opening model artifacts."""
+    unconfigured = FastAPI(title="BankNLP Lab API", version="0.1.0")
 
-    @app.get("/health")
+    @unconfigured.get("/health")
     def health_unconfigured() -> dict[str, Any]:
-        return {"status": "unconfigured", "detail": startup_error}
+        return {"status": "unconfigured", "detail": detail}
+
+    return unconfigured
+
+
+# ``scripts/serve.py`` calls ``create_app`` explicitly. Avoid eager checkpoint loading on
+# imports performed by tests, tooling, and ASGI discovery; opt in only when required.
+if os.environ.get("BANKNLP_AUTOLOAD_MODEL") == "1":  # pragma: no cover - deployment opt-in.
+    try:
+        app = create_app()
+    except Exception as exc:
+        app = create_unconfigured_app(str(exc))
+else:
+    app = create_unconfigured_app()

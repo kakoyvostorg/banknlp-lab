@@ -13,6 +13,19 @@ def load_predictor_from_config(config_path: str | Path) -> Predictor:
     prediction_config = config.get("prediction", {})
     labels = labels_from_mapping(read_json(model_config["labels_path"]))
     threshold = float(prediction_config.get("confidence_threshold", 0.6))
+    temperature = 1.0
+    model_run_id = model_config.get("run_id")
+    bundle_path = prediction_config.get("calibration_bundle")
+    if bundle_path:
+        bundle = read_json(bundle_path)
+        if bundle.get("fitted_on") != "validation":
+            raise ValueError("Calibration bundle must be fitted on validation")
+        bundle_run_id = str(bundle.get("model_run_id", ""))
+        if model_run_id and str(model_run_id) != bundle_run_id:
+            raise ValueError("Calibration bundle belongs to a different model run")
+        model_run_id = bundle_run_id
+        threshold = float(bundle["confidence_threshold"])
+        temperature = float(bundle["temperature"])
     model_type = str(model_config.get("type", "sklearn")).lower()
 
     if model_type == "sklearn":
@@ -28,5 +41,7 @@ def load_predictor_from_config(config_path: str | Path) -> Predictor:
             confidence_threshold=threshold,
             device=str(model_config.get("device", "auto")),
             max_length=int(model_config.get("max_length", 96)),
+            temperature=temperature,
+            model_run_id=str(model_run_id) if model_run_id else None,
         )
     raise ValueError(f"Unsupported model type: {model_type}")

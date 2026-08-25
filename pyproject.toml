@@ -13,10 +13,12 @@ dependencies = [
   "datasets>=2.19.0",
   "fastapi>=0.111.0",
   "joblib>=1.4.0",
+  "matplotlib>=3.8.0",
   "numpy>=1.26.0",
   "pandas>=2.2.0",
   "pyarrow>=15.0.0",
   "pydantic>=2.7.0",
+  "peft>=0.11.0",
   "pyyaml>=6.0.0",
   "scikit-learn>=1.4.0",
   "torch>=2.2.0",
@@ -47,6 +49,9 @@ include = ["banknlp*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+  "integration: local integration tests that may train a tiny model",
+]
 
 [tool.ruff]
 line-length = 100

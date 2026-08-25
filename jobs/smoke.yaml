@@ -1,0 +1,20 @@
+name: banknlp-reliability-smoke
+desc: One-step CUDA, download, checkpoint, and artifact smoke validation.
+cmd: python scripts/run_cloud_smoke.py
+env:
+  python:
+    type: manual
+    version: "3.11"
+    requirements-file: jobs/smoke_requirements.txt
+    local-paths:
+      - banknlp
+      - scripts
+inputs:
+  - configs/reliability
+outputs:
+  - artifacts/cloud_smoke_artifacts.tar.gz
+cloud-instance-types:
+  - gt4.1
+graceful-shutdown:
+  signal: SIGTERM
+  timeout: 60s

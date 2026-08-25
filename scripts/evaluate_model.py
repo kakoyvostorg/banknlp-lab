@@ -43,7 +43,9 @@ def evaluate_from_config(config_path: str | Path) -> dict:
     predictor = load_predictor_from_config(config_path)
     predictions = predictor.predict_batch(test_df["text"].astype(str).tolist(), top_k=len(labels))
 
-    pred_ids = np.asarray([labels.index(prediction.intent) for prediction in predictions], dtype=int)
+    pred_ids = np.asarray(
+        [labels.index(prediction.intent) for prediction in predictions], dtype=int
+    )
     probabilities = np.zeros((len(predictions), len(labels)), dtype=float)
     for row_idx, prediction in enumerate(predictions):
         for score in prediction.top_k:
