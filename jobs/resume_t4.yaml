@@ -1,6 +1,6 @@
 name: banknlp-reliability-t4-recovery
 desc: Resume missing KD stages and GPU benchmarks from a verified prior artifact bundle.
-cmd: python scripts/run_t4_recovery.py
+cmd: python scripts/run_t4_recovery.py --resume-archive ${RESUME_ARCHIVE}
 env:
   python:
     type: manual

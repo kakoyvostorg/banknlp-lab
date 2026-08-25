@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import os
 import shutil
@@ -44,13 +45,14 @@ REUSED_CONFIGS = (
 )
 
 
-def main() -> None:
+def main(resume_archive: Path) -> None:
     _install_deadline()
     preflight = validate_cloud_preflight(PROTOCOL_PATH, CONFIG_PATHS, RECOVERY_JOB_PATH)
     write_json("artifacts/cloud_recovery_preflight.json", preflight)
-    resume_archive = Path(os.environ.get("RESUME_ARCHIVE", ""))
     if not resume_archive.is_file():
-        raise FileNotFoundError("RESUME_ARCHIVE must point to a prior T4 artifact archive")
+        raise FileNotFoundError(
+            f"--resume-archive must point to a prior T4 artifact archive: {resume_archive}"
+        )
     _restore_archive(resume_archive, Path("artifacts"))
     shutil.copy2(RECOVERY_JOB_PATH, "artifacts/frozen_inputs/resume_t4.yaml")
 
@@ -231,10 +233,15 @@ def _install_deadline() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Resume the missing T4 reliability stages from a verified artifact archive."
+    )
+    parser.add_argument("--resume-archive", type=Path, required=True)
+    args = parser.parse_args()
     process_started = time.monotonic()
     final_status = "failed"
     try:
-        main()
+        main(args.resume_archive)
         final_status = "completed"
     except (KeyboardInterrupt, TimeoutError):
         final_status = "interrupted"

@@ -111,10 +111,21 @@ def validate_cloud_preflight(
     )
     allowed_commands = {
         "python scripts/run_t4_stages.py",
-        "python scripts/run_t4_recovery.py",
+        "python scripts/run_t4_recovery.py --resume-archive ${RESUME_ARCHIVE}",
     }
     if job.get("cmd") not in allowed_commands:
         errors.append("cloud job must execute an approved budget-guarded stage runner")
+    if "run_t4_recovery.py" in str(job.get("cmd", "")):
+        resume_inputs = [
+            item
+            for item in job.get("inputs", [])
+            if isinstance(item, dict)
+            and item.get("artifacts/reliability_t4_artifacts.tar.gz") == "RESUME_ARCHIVE"
+        ]
+        if not resume_inputs:
+            errors.append(
+                "recovery job must stage the prior artifact archive as RESUME_ARCHIVE"
+            )
     outputs = job.get("outputs", [])
     if not any(
         isinstance(output, str)

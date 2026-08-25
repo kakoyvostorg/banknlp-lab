@@ -5,8 +5,18 @@ import tarfile
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts.run_t4_recovery import _restore_archive
+
+
+def test_recovery_job_passes_staged_archive_to_runner() -> None:
+    job = yaml.safe_load(Path("jobs/resume_t4.yaml").read_text(encoding="utf-8"))
+
+    assert job["cmd"].endswith("--resume-archive ${RESUME_ARCHIVE}")
+    assert {
+        "artifacts/reliability_t4_artifacts.tar.gz": "RESUME_ARCHIVE"
+    } in job["inputs"]
 
 
 def test_restore_archive_rejects_path_traversal(tmp_path: Path) -> None:
