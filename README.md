@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [Полный отчёт](report/REPORT_RU.md) · [Full report](report/REPORT_EN.md)
 
-Исследовательский проект по классификации 77 банковских интентов: full fine-tuning, LoRA, компактный student, knowledge distillation, calibration, selective routing, OOD, robustness и latency на NVIDIA T4.
+Классификация 77 банковских интентов: full fine-tuning, LoRA, компактный student, knowledge distillation, calibration, selective routing, OOD, robustness и latency на NVIDIA T4.
 
-## Главное за 60 секунд
+## Очень кратко
 
 - **LoRA — лучший итоговый вариант:** test macro-F1 **91.96%**, против **91.69%** у full fine-tuning, при **1.18%** обучаемых параметров.
 - **BERT-tiny:** test macro-F1 **72.27%**, модель в **15.2×** меньше и batch-1 p95 на T4 примерно в **2.6×** быстрее teacher.
