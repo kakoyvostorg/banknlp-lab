@@ -75,7 +75,7 @@ Temperature scaling не меняет argmax, но для LoRA уменьшае�
 
 ## 8. Стоимость и воспроизводимость
 
-Внутренний ledger завершённых job-процессов оценивает cloud compute в **160.96 ₽**; фактический биллинг DataSphere может включать подготовку окружения и проверяется отдельно. Большие checkpoints не публикуются, зато публикуются exact revisions, configs, audit rules, CSV и графики.
+Стоимость обучения и бенчмаркинга в DataSphere на T4 -- 300 рублей. Большие checkpoints не публикуются, зато публикуются exact revisions, configs, audit rules, CSV и графики.
 
 ## 9. Ограничения
 
@@ -84,11 +84,3 @@ Temperature scaling не меняет argmax, но для LoRA уменьшае�
 - CLINC OOS — far-OOD, а не near-OOD банковских интентов.
 - Validation-fitted 97% selective-accuracy target не гарантируется на test.
 - LoRA уменьшает стоимость обучения, но не размер полного serving backbone.
-
-## 10. Как рассказать за 5 минут
-
-1. Начать с leakage-safe протокола и one-pass test.
-2. Показать, что LoRA сохранила качество при 1.18% trainable parameters.
-3. Показать честный Pareto: tiny быстрее, но слабее.
-4. Отдельно разобрать отрицательную KD-абляцию.
-5. Закончить calibration/OOD/robustness и конкретными hard confusions.
