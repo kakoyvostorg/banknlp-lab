@@ -1,0 +1,51 @@
+role,model,rank,true_intent,predicted_intent,error_count,mean_confidence,selective_capture_rate,critical_pair
+baseline,TF-IDF + LogReg,1,virtual_card_not_working,getting_virtual_card,12,0.6792576583065283,0.9166666666666666,False
+baseline,TF-IDF + LogReg,2,virtual_card_not_working,get_disposable_virtual_card,9,0.7154733318175184,0.8888888888888888,False
+baseline,TF-IDF + LogReg,3,why_verify_identity,verify_my_identity,7,0.6141033153938426,0.8571428571428571,False
+baseline,TF-IDF + LogReg,4,card_acceptance,card_not_working,6,0.5212956881213197,1.0,False
+baseline,TF-IDF + LogReg,5,atm_support,declined_cash_withdrawal,5,0.4787587196096365,1.0,False
+baseline,TF-IDF + LogReg,6,card_swallowed,declined_cash_withdrawal,5,0.48743743407223317,1.0,False
+baseline,TF-IDF + LogReg,7,pin_blocked,get_physical_card,5,0.6751608872210152,0.8,False
+baseline,TF-IDF + LogReg,8,top_up_reverted,top_up_failed,5,0.5246926683698827,1.0,False
+baseline,TF-IDF + LogReg,9,unable_to_verify_identity,verify_my_identity,5,0.6429480500421579,1.0,True
+baseline,TF-IDF + LogReg,10,verify_my_identity,why_verify_identity,5,0.6552677079913789,1.0,False
+teacher,DistilBERT full,1,why_verify_identity,verify_my_identity,11,0.8448632997463217,0.2727272727272727,False
+teacher,DistilBERT full,2,balance_not_updated_after_bank_transfer,transfer_timing,5,0.7477265262294066,0.4,False
+teacher,DistilBERT full,3,fiat_currency_support,exchange_via_app,5,0.8333682745044421,0.2,False
+teacher,DistilBERT full,4,get_disposable_virtual_card,getting_virtual_card,5,0.9005083680325912,0.2,False
+teacher,DistilBERT full,5,pending_transfer,transfer_not_received_by_recipient,5,0.5502099109429379,1.0,False
+teacher,DistilBERT full,6,pending_transfer,transfer_timing,5,0.5897363770490848,0.8,False
+teacher,DistilBERT full,7,card_arrival,card_delivery_estimate,4,0.9534198193243395,0.0,False
+teacher,DistilBERT full,8,reverted_card_payment?,declined_card_payment,4,0.5957668019396194,0.5,False
+teacher,DistilBERT full,9,top_up_reverted,top_up_failed,4,0.7954154142210683,0.25,False
+teacher,DistilBERT full,10,virtual_card_not_working,getting_virtual_card,4,0.7423334985923127,0.5,False
+lora,DistilBERT LoRA r=8,1,balance_not_updated_after_bank_transfer,transfer_timing,4,0.8112199180887616,0.25,False
+lora,DistilBERT LoRA r=8,2,card_arrival,card_delivery_estimate,4,0.8538839651565777,0.25,False
+lora,DistilBERT LoRA r=8,3,card_delivery_estimate,card_arrival,4,0.6205512942729953,0.5,False
+lora,DistilBERT LoRA r=8,4,fiat_currency_support,exchange_via_app,4,0.7781432064981548,0.25,False
+lora,DistilBERT LoRA r=8,5,get_disposable_virtual_card,getting_virtual_card,4,0.8395937560995002,0.25,False
+lora,DistilBERT LoRA r=8,6,balance_not_updated_after_bank_transfer,pending_transfer,3,0.6400451758797837,0.6666666666666666,False
+lora,DistilBERT LoRA r=8,7,beneficiary_not_allowed,failed_transfer,3,0.7323551218994507,0.6666666666666666,False
+lora,DistilBERT LoRA r=8,8,card_payment_not_recognised,compromised_card,3,0.6311375718084159,0.3333333333333333,True
+lora,DistilBERT LoRA r=8,9,compromised_card,terminate_account,3,0.6421203353461805,0.6666666666666666,True
+lora,DistilBERT LoRA r=8,10,exchange_charge,exchange_rate,3,0.8993475974004735,0.0,False
+student,BERT-tiny plain,1,get_disposable_virtual_card,disposable_card_limits,34,0.64777798266193,1.0,False
+student,BERT-tiny plain,2,verify_my_identity,why_verify_identity,33,0.4127089657576542,1.0,False
+student,BERT-tiny plain,3,card_not_working,card_arrival,30,0.5121855419542723,1.0,False
+student,BERT-tiny plain,4,unable_to_verify_identity,why_verify_identity,28,0.4079556845938764,1.0,True
+student,BERT-tiny plain,5,card_swallowed,atm_support,22,0.5869839219205505,1.0,False
+student,BERT-tiny plain,6,virtual_card_not_working,disposable_card_limits,19,0.6145240305116482,1.0,False
+student,BERT-tiny plain,7,virtual_card_not_working,getting_virtual_card,19,0.9747384826316943,0.0,False
+student,BERT-tiny plain,8,transfer_timing,balance_not_updated_after_bank_transfer,15,0.5145409598083037,1.0,False
+student,BERT-tiny plain,9,card_delivery_estimate,card_arrival,14,0.5088252071473535,1.0,False
+student,BERT-tiny plain,10,request_refund,Refund_not_showing_up,14,0.5757412513714799,1.0,False
+student_kd,BERT-tiny KD,1,get_physical_card,change_pin,40,0.4399766796175898,1.0,False
+student_kd,BERT-tiny KD,2,verify_my_identity,why_verify_identity,36,0.4881709809738767,1.0,False
+student_kd,BERT-tiny KD,3,get_disposable_virtual_card,disposable_card_limits,34,0.7504804091079745,1.0,False
+student_kd,BERT-tiny KD,4,cash_withdrawal_not_recognised,declined_cash_withdrawal,31,0.4821819543096188,1.0,True
+student_kd,BERT-tiny KD,5,pin_blocked,change_pin,30,0.43364373832283615,1.0,False
+student_kd,BERT-tiny KD,6,wrong_exchange_rate_for_cash_withdrawal,card_payment_wrong_exchange_rate,28,0.576259577642972,1.0,False
+student_kd,BERT-tiny KD,7,card_swallowed,declined_cash_withdrawal,27,0.6501237002330819,1.0,False
+student_kd,BERT-tiny KD,8,request_refund,Refund_not_showing_up,27,0.6749675503644313,1.0,False
+student_kd,BERT-tiny KD,9,card_acceptance,order_physical_card,24,0.46071367380674594,1.0,False
+student_kd,BERT-tiny KD,10,card_not_working,card_linking,24,0.3446572550350851,1.0,False

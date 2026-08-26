@@ -1,0 +1,9 @@
+group,run_id,seed,epochs,validation_macro_f1
+plain_15_epochs,20260825T181559Z-bert_tiny_student-108ff7cf,42,15,0.5732049740002158
+plain_15_epochs,20260825T224509Z-bert_tiny_student_seed43-1a28e4ad,43,15,0.5748276362892427
+plain_25_epochs,20260825T232852Z-bert_tiny_student_e25-a563f99d,42,25,0.7294568239862176
+plain_25_epochs,20260825T233105Z-bert_tiny_student_e25_seed43-757423b1,43,25,0.7409137444981209
+kd_original,20260825T220342Z-bert_tiny_student_kd-36d33648,42,15,0.5518742254497448
+kd_original,20260825T224633Z-bert_tiny_student_kd_seed43-01b67980,43,15,0.5270896813796436
+kd_tuned_a75_t4,20260825T233849Z-bert_tiny_student_kd_a75_t4-467e29ed,42,15,0.5844198897232001
+kd_tuned_a75_t4,20260825T234136Z-bert_tiny_student_kd_a75_t4_seed43-56d01e1c,43,15,0.5676954030133718

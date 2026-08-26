@@ -1,0 +1,26 @@
+status: frozen_for_final_test
+frozen_at_utc: "2026-08-26T02:52:00Z"
+selection_split: validation
+selection_metric: macro_f1
+test_policy: one_pass_after_validation_freeze
+ood_dataset:
+  name: DeepPavlov/clinc_oos
+  config: plus
+  revision: 9b995dc4a780cfabf0c7bb044bab7f48a3762c8d
+
+models:
+  baseline:
+    run_id: 20260826T024945Z-tfidf_logreg_baseline-f5ba6ac1
+    family: tfidf_logreg
+  teacher:
+    run_id: 20260825T175702Z-distilbert_teacher-cd58d89d
+    family: distilbert_full
+  lora:
+    run_id: 20260825T231609Z-distilbert_lora_r8_e15-e4027011
+    family: distilbert_lora
+  student:
+    run_id: 20260825T233105Z-bert_tiny_student_e25_seed43-757423b1
+    family: bert_tiny_plain
+  student_kd:
+    run_id: 20260825T233849Z-bert_tiny_student_kd_a75_t4-467e29ed
+    family: bert_tiny_distilled

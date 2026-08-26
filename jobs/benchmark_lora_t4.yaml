@@ -1,0 +1,21 @@
+name: banknlp-lora-t4-benchmark
+desc: Benchmark the frozen final LoRA checkpoint on the same T4 profile as teacher and student.
+cmd: python scripts/benchmark_models.py --checkpoint artifacts/runs/20260825T231609Z-distilbert_lora_r8_e15-e4027011/checkpoint --output artifacts/runs/20260825T231609Z-distilbert_lora_r8_e15-e4027011/benchmark.json --device cuda
+env:
+  python:
+    type: manual
+    version: "3.11"
+    requirements-file: jobs/t4_requirements.txt
+    local-paths:
+      - banknlp
+      - scripts
+inputs:
+  - artifacts/runs/20260825T231609Z-distilbert_lora_r8_e15-e4027011/checkpoint
+  - artifacts/runs/20260825T231609Z-distilbert_lora_r8_e15-e4027011/labels.json
+outputs:
+  - artifacts/runs/20260825T231609Z-distilbert_lora_r8_e15-e4027011/benchmark.json
+cloud-instance-types:
+  - gt4.1
+graceful-shutdown:
+  signal: SIGTERM
+  timeout: 60s

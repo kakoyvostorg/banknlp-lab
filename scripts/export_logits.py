@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import numpy as np
 import pandas as pd
 import typer
 from torch.utils.data import DataLoader
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoTokenizer
 
 try:
     from scripts._bootstrap import add_project_root_to_path
@@ -18,6 +18,7 @@ add_project_root_to_path()
 
 from banknlp.data.ids import attach_stable_ids  # noqa: E402
 from banknlp.experiments.runner import ReliabilityDataset, evaluate_logits  # noqa: E402
+from banknlp.models.checkpoint_loader import load_sequence_classifier  # noqa: E402
 from banknlp.utils import resolve_device  # noqa: E402
 
 app = typer.Typer(help="Export ID-aligned logits for an ID, OOD, or robustness parquet split.")
@@ -32,6 +33,25 @@ def main(
     batch_size: Annotated[int, typer.Option(help="Evaluation batch size.")] = 32,
     max_length: Annotated[int, typer.Option(help="Maximum token length.")] = 96,
 ) -> None:
+    count = export_aligned_logits(
+        checkpoint=checkpoint,
+        input_path=input_path,
+        output=output,
+        device=device,
+        batch_size=batch_size,
+        max_length=max_length,
+    )
+    typer.echo(f"Saved {count} aligned logits to {output}")
+
+
+def export_aligned_logits(
+    checkpoint: Path,
+    input_path: Path,
+    output: Path,
+    device: str = "auto",
+    batch_size: int = 32,
+    max_length: int = 96,
+) -> int:
     frame = pd.read_parquet(input_path)
     if "label_id" not in frame:
         frame["label_id"] = -1
@@ -40,7 +60,7 @@ def main(
     if "example_id" not in frame:
         frame = attach_stable_ids(frame)
     tokenizer = AutoTokenizer.from_pretrained(checkpoint)
-    model = _load_model(checkpoint)
+    model = load_sequence_classifier(checkpoint)
     resolved = resolve_device(device)
     model.to(resolved)
     loader = DataLoader(
@@ -49,17 +69,7 @@ def main(
     outputs = evaluate_logits(model, loader, resolved)
     output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(output, **outputs)
-    typer.echo(f"Saved {len(frame)} aligned logits to {output}")
-
-
-def _load_model(checkpoint: Path) -> Any:
-    if (checkpoint / "adapter_config.json").exists():
-        try:
-            from peft import AutoPeftModelForSequenceClassification
-        except ImportError as exc:
-            raise RuntimeError("PEFT checkpoint export requires peft") from exc
-        return AutoPeftModelForSequenceClassification.from_pretrained(checkpoint)
-    return AutoModelForSequenceClassification.from_pretrained(checkpoint)
+    return len(frame)
 
 
 if __name__ == "__main__":

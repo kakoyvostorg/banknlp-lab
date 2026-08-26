@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import torch
 import typer
-from transformers import AutoModelForSequenceClassification, AutoTokenizer
+from transformers import AutoTokenizer
 
 try:
     from scripts._bootstrap import add_project_root_to_path
@@ -16,6 +16,7 @@ add_project_root_to_path()
 
 from banknlp.config import write_json  # noqa: E402
 from banknlp.evaluation.efficiency import benchmark_callable, checkpoint_size_mb  # noqa: E402
+from banknlp.models.checkpoint_loader import load_sequence_classifier  # noqa: E402
 from banknlp.utils import resolve_device  # noqa: E402
 
 app = typer.Typer(help="Benchmark model-only and end-to-end transformer inference.")
@@ -51,7 +52,7 @@ def benchmark_model(
     """Benchmark a checkpoint without depending on Typer's CLI parsing."""
     resolved = resolve_device(device)
     tokenizer = AutoTokenizer.from_pretrained(checkpoint)
-    model = _load_model(checkpoint)
+    model = load_sequence_classifier(checkpoint)
     model.to(resolved).eval()
     synchronize = torch.cuda.synchronize if resolved.type == "cuda" else None
     rows = []
@@ -115,17 +116,5 @@ def benchmark_model(
     if resolved.type == "cuda":
         torch.cuda.empty_cache()
     typer.echo(f"Saved benchmark to {output}")
-
-
-def _load_model(checkpoint: Path) -> Any:
-    if (checkpoint / "adapter_config.json").exists():
-        try:
-            from peft import AutoPeftModelForSequenceClassification
-        except ImportError as exc:
-            raise RuntimeError("PEFT checkpoint benchmarking requires peft") from exc
-        return AutoPeftModelForSequenceClassification.from_pretrained(checkpoint)
-    return AutoModelForSequenceClassification.from_pretrained(checkpoint)
-
-
 if __name__ == "__main__":
     app()

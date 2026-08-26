@@ -177,15 +177,19 @@ def _evaluate_optional_ood(artifact_dir: Path, temperature: float, result: dict[
     with config_path.open("r", encoding="utf-8") as file:
         config = yaml.safe_load(file) or {}
     ood_config = config.get("ood", {})
-    ood_validation_path = ood_config.get("validation_logits_path")
-    ood_test_path = ood_config.get("test_logits_path")
+    ood_validation_path = ood_config.get("validation_logits_path") or (
+        artifact_dir / "ood_val_logits.npz"
+    )
+    ood_test_path = ood_config.get("test_logits_path") or (
+        artifact_dir / "ood_test_logits.npz"
+    )
     id_validation_path = artifact_dir / "val_logits.npz"
     id_test_path = artifact_dir / "test_logits.npz"
     required_paths = [
         id_validation_path,
         id_test_path,
-        Path(ood_validation_path) if ood_validation_path else None,
-        Path(ood_test_path) if ood_test_path else None,
+        Path(ood_validation_path),
+        Path(ood_test_path),
     ]
     if any(path is None or not path.exists() for path in required_paths):
         return

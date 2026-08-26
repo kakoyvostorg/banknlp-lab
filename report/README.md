@@ -1,12 +1,14 @@
-# BankNLP Reliability Lab Report
+# BankNLP Reliability Lab — reports
 
-No non-smoke research runs are registered yet. Generate this report only from
-machine-readable artifacts:
+- [Полный отчёт на русском](REPORT_RU.md)
+- [Full report in English](REPORT_EN.md)
+- [Machine-readable tables](data/)
+- [Figures](figures/)
+
+The reports are regenerated from local machine-readable experiment artifacts:
 
 ```bash
-python scripts/build_report.py \
-  --registry artifacts/experiments.csv \
-  --output report
+python scripts/build_interview_report.py
 ```
 
-Synthetic smoke metrics are excluded from research comparisons.
+Synthetic smoke runs and failed jobs are excluded from research comparisons.
